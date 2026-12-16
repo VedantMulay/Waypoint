@@ -2,7 +2,6 @@ package lol.vedant.waypoint.storage;
 
 import javax.sql.DataSource;
 import java.sql.*;
-import java.util.function.Function;
 
 public class SQLiteUtils {
 
@@ -35,6 +34,11 @@ public class SQLiteUtils {
         }
     }
 
+    @FunctionalInterface
+    public interface SQLMapper<T> {
+        T apply(ResultSet rs) throws SQLException;
+    }
+
     public int update(String sql, Object... params) {
         Connection c = null;
         try {
@@ -52,7 +56,7 @@ public class SQLiteUtils {
         }
     }
 
-    public <T> T query(String sql, Function<ResultSet, T> mapper, Object... params) {
+    public <T> T query(String sql, SQLMapper<T> mapper, Object... params) {
         Connection c = null;
         try {
             c = acquire();

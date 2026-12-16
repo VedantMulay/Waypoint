@@ -10,6 +10,8 @@ public interface Database {
 
     void init();
 
+    void close();
+
     PlayerWaypoint getPlayerWaypoint(UUID player, String identifier);
 
     List<PlayerWaypoint> getAllPlayerWaypoints(UUID player);

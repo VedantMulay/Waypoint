@@ -9,6 +9,7 @@ me-clip-placeholderapi = "2.12.2"
 org-bstats-bstats-bukkit = "3.2.1"
 org-spigotmc-spigot-api = "1.19.4-R0.1-SNAPSHOT"
 org-spigotmc-spigot-api-x1 = "26.3-R0.1-SNAPSHOT"
+org-xerial-sqlite-jdbc = "3.49.1.0"
 
 [libraries]
 com-github-cryptomorin-xseries = { module = "com.github.cryptomorin:XSeries", version.ref = "com-github-cryptomorin-xseries" }
@@ -18,3 +19,4 @@ me-clip-placeholderapi = { module = "me.clip:placeholderapi", version.ref = "me-
 org-bstats-bstats-bukkit = { module = "org.bstats:bstats-bukkit", version.ref = "org-bstats-bstats-bukkit" }
 org-spigotmc-spigot-api = { module = "org.spigotmc:spigot-api", version.ref = "org-spigotmc-spigot-api" }
 org-spigotmc-spigot-api-x1 = { module = "org.spigotmc:spigot-api", version.ref = "org-spigotmc-spigot-api-x1" }
+org-xerial-sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "org-xerial-sqlite-jdbc" }

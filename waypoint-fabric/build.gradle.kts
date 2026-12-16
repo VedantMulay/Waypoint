@@ -28,6 +28,10 @@ dependencies {
 	implementation("net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
 	implementation("com.terraformersmc:modmenu:${providers.gradleProperty("modmenu_version").get()}")
 	implementation(project(":common"))
+	// Bundle common and its storage deps into the mod jar
+	include(project(":common"))
+	include(libs.com.zaxxer.hikaricp)
+	include(libs.org.xerial.sqlite.jdbc)
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	implementation("net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty("fabric_api_version").get()}")
 }

@@ -6,36 +6,47 @@ import lol.vedant.waypoint.world.WaypointLocation;
 
 public class SimpleWaypoint implements PlayerWaypoint {
 
+    private final String identifier;
+    private final String name;
+    private final String requiredPermission;
+    private final WaypointLocation location;
+    private WaypointPlayer player; // may be null for rows loaded from storage
 
+    public SimpleWaypoint(String identifier, String name, String requiredPermission, WaypointLocation location) {
+        this.identifier = identifier;
+        this.name = name;
+        this.requiredPermission = requiredPermission;
+        this.location = location;
+    }
 
     @Override
     public String getIdentifier() {
-        return "";
+        return this.identifier;
     }
 
     @Override
     public String getName() {
-        return "";
+        return this.name;
     }
 
     @Override
     public String getPermission() {
-        return "";
+        return this.requiredPermission;
     }
 
     @Override
     public WaypointPlayer getPlayer() {
-        return null;
+        return this.player;
     }
 
     @Override
     public void setPlayer(WaypointPlayer player) {
-
+        this.player = player;
     }
 
     @Override
     public WaypointLocation getLocation() {
-        return null;
+        return this.location;
     }
 
     @Override
