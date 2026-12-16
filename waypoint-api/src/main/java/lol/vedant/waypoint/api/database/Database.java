@@ -1,7 +1,6 @@
 package lol.vedant.waypoint.api.database;
 
 import lol.vedant.waypoint.api.waypoint.PWaypoint;
-import org.bukkit.entity.Player;
 
 import java.util.List;
 import java.util.UUID;
