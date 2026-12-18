@@ -61,7 +61,7 @@ public class WaypointHudEditScreen extends Screen {
         super.extractRenderState(extractor, mouseX, mouseY, delta);
 
         WaypointSettings settings = WaypointSettings.get();
-        WaypointHud.drawPanel(extractor, "Sample Waypoint", "minecraft:overworld", 1000, 64, 1000, settings.hudX, settings.hudY);
+        WaypointHud.drawPanel(extractor, "Sample Waypoint", "minecraft:overworld", 1000, 64, 1000, settings.hudX, settings.hudY, true);
         extractor.centeredText(font, title.getString(), width / 2, 12, 0xFFFFFF);
         extractor.centeredText(font, "Drag the panel anywhere on screen", width / 2, height - 52, 0xAAAAAA);
     }

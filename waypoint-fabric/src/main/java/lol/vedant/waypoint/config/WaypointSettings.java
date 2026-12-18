@@ -14,8 +14,8 @@ public class WaypointSettings {
     public boolean actionBar = true;
     public boolean beam = true;
     public int arrivalDistance = 3;
-    public float hudX = 0.5f;
-    public float hudY = 0.15f;
+    public float hudX = 0.01f;
+    public float hudY = 0.01f;
 
     private static WaypointSettings instance;
     private Path file;

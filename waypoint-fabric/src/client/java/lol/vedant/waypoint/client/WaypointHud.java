@@ -15,7 +15,7 @@ import java.util.List;
 public final class WaypointHud {
 
     public static final int PANEL_WIDTH = 130;
-    public static final int PANEL_HEIGHT = 36;
+    public static final int PANEL_HEIGHT = 26;
 
     private static final List<String> DIRECTIONS = List.of("↑", "↗", "→", "↘", "↓", "↙", "←", "↖");
 
@@ -41,19 +41,19 @@ public final class WaypointHud {
         if (active == null || !settings.hud) {
             return;
         }
-        drawPanel(extractor, active.name(), active.dimension(), active.x(), active.y(), active.z(), settings.hudX, settings.hudY);
+        drawPanel(extractor, active.name(), active.dimension(), active.x(), active.y(), active.z(), settings.hudX, settings.hudY, false);
     }
 
-    public static void drawPanel(GuiGraphicsExtractor extractor, String name, String dimension, double x, double y, double z, float normX, float normY) {
+    public static void drawPanel(GuiGraphicsExtractor extractor, String name, String dimension, double x, double y, double z, float normX, float normY, boolean background) {
         Minecraft minecraft = Minecraft.getInstance();
         int screenX = Math.round(normX * (extractor.guiWidth() - PANEL_WIDTH));
         int screenY = Math.round(normY * (extractor.guiHeight() - PANEL_HEIGHT));
 
-        extractor.fill(screenX, screenY, screenX + PANEL_WIDTH, screenY + PANEL_HEIGHT, 0x98000000);
-        extractor.fill(screenX, screenY, screenX + PANEL_WIDTH, screenY + 1, 0xFFCC66);
-        extractor.fill(screenX, screenY + PANEL_HEIGHT - 1, screenX + PANEL_WIDTH, screenY + PANEL_HEIGHT, 0xFFCC66);
+        if (background) {
+            extractor.fill(screenX - 4, screenY - 4, screenX + PANEL_WIDTH + 4, screenY + PANEL_HEIGHT + 2, 0x68000000);
+        }
 
-        extractor.text(minecraft.font, name, screenX + 6, screenY + 5, 0x55FF55);
+        extractor.text(minecraft.font, name, screenX, screenY, 0xFF55FF55);
 
         Entity camera = minecraft.getCameraEntity();
         if (camera == null) {
@@ -61,7 +61,7 @@ public final class WaypointHud {
         }
         boolean sameDimension = camera.level().dimension().identifier().toString().equals(dimension);
         if (!sameDimension) {
-            extractor.text(minecraft.font, "Different dimension", screenX + 6, screenY + 20, 0xFFAA00);
+            extractor.text(minecraft.font, "Different dimension", screenX, screenY + 12, 0xFFFFAA00);
             return;
         }
 
@@ -75,6 +75,6 @@ public final class WaypointHud {
         String direction = DIRECTIONS.get(Math.round(((relative % 360) + 360) % 360 / 45.0f) % 8);
         String height = dy > 2 ? " ▲" : dy < -2 ? " ▼" : "";
 
-        extractor.text(minecraft.font, distance + "m " + direction + height, screenX + 6, screenY + 20, 0xFFFF55);
+        extractor.text(minecraft.font, distance + "m " + direction + height, screenX, screenY + 12, 0xFFFFFF55);
     }
 }
