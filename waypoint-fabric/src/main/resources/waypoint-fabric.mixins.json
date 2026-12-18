@@ -1,10 +1,8 @@
 {
 	"required": true,
-	"package": "waypoint.mixin",
+	"package": "lol.vedant.waypoint.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"mixins": [
-      "lol.vedant.waypoint.mixin.ExampleMixin"
-	],
+	"mixins": [],
 	"injectors": {
 		"defaultRequire": 1
 	},

@@ -19,7 +19,7 @@ public class FabricWorld implements WaypointWorld {
 
     @Override
     public String getDimension() {
-        return level.dimensionType().toString();
+        return level.dimension().identifier().toString();
     }
 
     @Override

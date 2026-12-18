@@ -1,10 +1,8 @@
 {
 	"required": true,
-	"package": "waypoint.client.mixin",
+	"package": "lol.vedant.waypoint.client.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"client": [
-      "lol.vedant.waypoint.client.mixin.ExampleClientMixin"
-	],
+	"client": [],
 	"injectors": {
 		"defaultRequire": 1
 	},

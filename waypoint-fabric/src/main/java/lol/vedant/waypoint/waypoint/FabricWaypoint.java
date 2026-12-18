@@ -75,11 +75,9 @@ public class FabricWaypoint implements PlayerWaypoint {
 
     @Override
     public void start() {
-        // TODO: Starting logic of the waypoint (Fabric)
     }
 
     @Override
     public void stop() {
-        //TODO: Stopping logic of the waypoint (Fabric)
     }
 }

@@ -28,9 +28,7 @@ public class FabricPlayer implements WaypointPlayer {
 
     @Override
     public WaypointWorld getWorld() {
-        //TODO: WaypointWorld (Fabric)
-
-        return null;
+        return new FabricWorld(player.level());
     }
 
     @Override
@@ -40,6 +38,12 @@ public class FabricPlayer implements WaypointPlayer {
 
     @Override
     public int getDistance(WaypointLocation location) {
-        return 0;
+        if (!player.level().dimension().identifier().toString().equals(location.getWorld().getDimension())) {
+            return -1;
+        }
+        double dx = location.getX() - player.getX();
+        double dy = location.getY() - player.getY();
+        double dz = location.getZ() - player.getZ();
+        return (int) Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 }

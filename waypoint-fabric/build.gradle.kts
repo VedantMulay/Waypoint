@@ -28,6 +28,8 @@ dependencies {
 	implementation("net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
 	implementation("com.terraformersmc:modmenu:${providers.gradleProperty("modmenu_version").get()}")
 	implementation(project(":common"))
+	implementation("io.github.revxrsal:lamp.common:4.0.1")
+	implementation("io.github.revxrsal:lamp.fabric:4.0.1")
 	// Bundle common and its storage deps into the mod jar
 	include(project(":common"))
 	include(libs.com.zaxxer.hikaricp)
