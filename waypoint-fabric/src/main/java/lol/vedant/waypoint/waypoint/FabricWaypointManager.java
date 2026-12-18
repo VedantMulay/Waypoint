@@ -1,16 +1,29 @@
 package lol.vedant.waypoint.waypoint;
 
 import lol.vedant.waypoint.PlayerWaypoint;
+import com.mojang.math.Transformation;
 import lol.vedant.waypoint.config.WaypointSettings;
 import lol.vedant.waypoint.world.WaypointLocation;
+import lol.vedant.waypoint.network.ActiveWaypointPayload;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import org.joml.Matrix4f;
 
 import java.util.HashMap;
 import java.util.List;
@@ -19,23 +32,36 @@ import java.util.UUID;
 
 public class FabricWaypointManager {
 
-    private static final int UPDATE_INTERVAL = 5;
-    private static final int BEAM_HEIGHT = 12;
     private static final List<String> DIRECTIONS = List.of("↑", "↗", "→", "↘", "↓", "↙", "←", "↖");
+    private static final float BEAM_WIDTH = 0.3f;
+    private static final float BEAM_HEIGHT = 60f;
 
     private final Map<UUID, PlayerWaypoint> activeWaypoints = new HashMap<>();
+    private final Map<UUID, Display.BlockDisplay> markers = new HashMap<>();
     private int tickCounter;
 
     public void startWaypoint(ServerPlayer player, PlayerWaypoint waypoint) {
         stopWaypoint(player);
         waypoint.start();
         activeWaypoints.put(player.getUUID(), waypoint);
+        WaypointLocation location = waypoint.getLocation();
+        ServerPlayNetworking.send(player, new ActiveWaypointPayload(
+                waypoint.getName(),
+                location.getWorld().getDimension(),
+                (int) location.getX(),
+                (int) location.getY(),
+                (int) location.getZ()));
+        if (WaypointSettings.get().beam) {
+            spawnBeam(player, location);
+        }
     }
 
     public void stopWaypoint(ServerPlayer player) {
         PlayerWaypoint waypoint = activeWaypoints.remove(player.getUUID());
+        removeMarker(player.getUUID());
         if (waypoint != null) {
             waypoint.stop();
+            ServerPlayNetworking.send(player, ActiveWaypointPayload.EMPTY);
         }
     }
 
@@ -66,13 +92,7 @@ public class FabricWaypointManager {
                 continue;
             }
 
-            if (settings.trail) {
-                spawnTrail(player, dx, dy, dz);
-            }
-            if (settings.beam) {
-                spawnBeam(player, location);
-            }
-            if (settings.hud && tickCounter % 2 == 0) {
+            if (settings.actionBar && tickCounter % 2 == 0) {
                 displayHud(player, waypoint, dx, dy, dz, distance);
             }
         }
@@ -85,28 +105,33 @@ public class FabricWaypointManager {
                 SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 1.0f);
     }
 
-    private void spawnTrail(ServerPlayer player, double dx, double dy, double dz) {
-        double length = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        double ux = dx / length;
-        double uy = dy / length;
-        double uz = dz / length;
-        for (int step = 1; step <= 5; step++) {
-            double offset = step * 1.5;
-            player.level().sendParticles(player, ParticleTypes.END_ROD, true, false,
-                    player.getX() + ux * offset,
-                    player.getEyeY() + uy * offset,
-                    player.getZ() + uz * offset,
-                    1, 0, 0, 0, 0);
+    // A glowing block display stretched into a thin column renders like a beacon beam
+    // and its glow outline is visible through walls.
+    private void spawnBeam(ServerPlayer player, WaypointLocation location) {
+        ServerLevel level = (ServerLevel) player.level();
+        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(Identifier.parse("minecraft:block_display"))
+                .map(Holder.Reference::value)
+                .orElse(null);
+        if (type == null) {
+            return;
         }
+        Display.BlockDisplay marker = new Display.BlockDisplay(type, level);
+        marker.setPos(Math.floor(location.getX()), Math.floor(location.getY()), Math.floor(location.getZ()));
+        marker.setBlockState(Blocks.STAINED_GLASS.lightBlue().defaultBlockState());
+        marker.setGlowingTag(true);
+        marker.setInvisible(true);
+        marker.setViewRange(5.0f);
+        marker.setTransformation(new Transformation(new Matrix4f()
+                .translate(0.5f - BEAM_WIDTH / 2, 0, 0.5f - BEAM_WIDTH / 2)
+                .scale(BEAM_WIDTH, BEAM_HEIGHT, BEAM_WIDTH)));
+        level.addFreshEntity(marker);
+        markers.put(player.getUUID(), marker);
     }
 
-    private void spawnBeam(ServerPlayer player, WaypointLocation location) {
-        double x = Math.floor(location.getX()) + 0.5;
-        double z = Math.floor(location.getZ()) + 0.5;
-        double baseY = Math.floor(location.getY());
-        for (int i = 0; i <= BEAM_HEIGHT; i += 2) {
-            player.level().sendParticles(player, ParticleTypes.END_ROD, true, false,
-                    x, baseY + i, z, 1, 0, 0, 0, 0);
+    private void removeMarker(UUID uuid) {
+        Display.BlockDisplay marker = markers.remove(uuid);
+        if (marker != null && !marker.isRemoved()) {
+            marker.discard();
         }
     }
 

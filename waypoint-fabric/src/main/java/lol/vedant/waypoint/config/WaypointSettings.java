@@ -11,9 +11,11 @@ public class WaypointSettings {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     public boolean hud = true;
+    public boolean actionBar = true;
     public boolean beam = true;
-    public boolean trail = true;
     public int arrivalDistance = 3;
+    public float hudX = 0.5f;
+    public float hudY = 0.15f;
 
     private static WaypointSettings instance;
     private Path file;
@@ -32,9 +34,11 @@ public class WaypointSettings {
                 WaypointSettings loaded = GSON.fromJson(Files.readString(file), WaypointSettings.class);
                 if (loaded != null) {
                     hud = loaded.hud;
+                    actionBar = loaded.actionBar;
                     beam = loaded.beam;
-                    trail = loaded.trail;
                     arrivalDistance = loaded.arrivalDistance;
+                    hudX = loaded.hudX;
+                    hudY = loaded.hudY;
                 }
             } else {
                 save();

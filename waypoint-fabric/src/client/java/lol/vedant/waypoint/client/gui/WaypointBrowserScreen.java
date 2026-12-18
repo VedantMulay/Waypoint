@@ -15,12 +15,14 @@ import java.util.List;
 
 public class WaypointBrowserScreen extends Screen {
 
-    private static final int PAGE_SIZE = 7;
-    private static final int PANEL_WIDTH = 260;
     private static final int ROW_HEIGHT = 26;
+    private static final int MAX_PAGE_SIZE = 8;
+    private static final int MAX_PANEL_WIDTH = 300;
 
     private final List<WaypointData> waypoints;
     private final int page;
+    private int pageSize;
+    private int panelWidth;
     private int left;
     private int top;
 
@@ -34,52 +36,53 @@ public class WaypointBrowserScreen extends Screen {
         this.page = page;
     }
 
-    private int footerY() {
-        return top + PAGE_SIZE * ROW_HEIGHT + 10;
+    private int totalPages() {
+        return Math.max(1, (int) Math.ceil((double) waypoints.size() / pageSize));
     }
 
     @Override
     protected void init() {
-        left = (width - PANEL_WIDTH) / 2;
-        top = Math.max(60, height / 6);
-        int rows = Math.min(PAGE_SIZE, waypoints.size() - page * PAGE_SIZE);
+        // Adapt to any window size: fewer rows on short screens, narrower panel on tiny windows.
+        pageSize = Math.max(1, Math.min(MAX_PAGE_SIZE, (height - 150) / ROW_HEIGHT));
+        panelWidth = Math.min(MAX_PANEL_WIDTH, width - 60);
+        left = (width - panelWidth) / 2;
+        int panelHeight = pageSize * ROW_HEIGHT + 66;
+        top = Math.max(40, (height - panelHeight) / 2);
 
+        int rows = Math.min(pageSize, waypoints.size() - page * pageSize);
         for (int i = 0; i < rows; i++) {
-            WaypointData data = waypoints.get(page * PAGE_SIZE + i);
+            WaypointData data = waypoints.get(page * pageSize + i);
             int y = top + i * ROW_HEIGHT;
 
             addRenderableWidget(Button.builder(Component.literal(data.name()), button -> select(data))
-                    .bounds(left, y, PANEL_WIDTH - 24, 20)
+                    .bounds(left, y, panelWidth - 24, 20)
                     .tooltip(Tooltip.create(Component.literal(data.dimension() + " (" + data.x() + ", " + data.y() + ", " + data.z() + ")")))
                     .build());
 
             addRenderableWidget(Button.builder(Component.literal("✖"), button -> delete(data))
-                    .bounds(left + PANEL_WIDTH - 20, y, 20, 20)
+                    .bounds(left + panelWidth - 20, y, 20, 20)
                     .tooltip(Tooltip.create(Component.literal("Delete waypoint")))
                     .build());
         }
 
         addRenderableWidget(Button.builder(Component.literal("✕"), button -> onClose())
-                .bounds(left + PANEL_WIDTH - 20, top - 28, 20, 20)
+                .bounds(left + panelWidth - 20, top - 28, 20, 20)
                 .tooltip(Tooltip.create(Component.literal("Close")))
                 .build());
 
+        int footerY = top + pageSize * ROW_HEIGHT + 10;
         if (page > 0) {
             addRenderableWidget(Button.builder(Component.literal("<"), button -> switchPage(page - 1))
-                    .bounds(left, footerY(), 30, 20).build());
+                    .bounds(left, footerY, 30, 20).build());
         }
         if (page < totalPages() - 1) {
             addRenderableWidget(Button.builder(Component.literal(">"), button -> switchPage(page + 1))
-                    .bounds(left + PANEL_WIDTH - 30, footerY(), 30, 20).build());
+                    .bounds(left + panelWidth - 30, footerY, 30, 20).build());
         }
         addRenderableWidget(Button.builder(Component.literal("Stop Navigation"), button -> {
             ClientPlayNetworking.send(new StopNavigationPayload());
             onClose();
-        }).bounds(left + 40, footerY(), PANEL_WIDTH - 80, 20).build());
-    }
-
-    private int totalPages() {
-        return Math.max(1, (int) Math.ceil((double) waypoints.size() / PAGE_SIZE));
+        }).bounds(left + 40, footerY, panelWidth - 80, 20).build());
     }
 
     private void select(WaypointData data) {
@@ -97,11 +100,11 @@ public class WaypointBrowserScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float delta) {
-        extractor.fill(left - 10, top - 36, left + PANEL_WIDTH + 10, footerY() + 30, 0xB0000000);
+        int footerY = top + pageSize * ROW_HEIGHT + 10;
+        extractor.fill(left - 10, top - 36, left + panelWidth + 10, footerY + 30, 0xB0000000);
         super.extractRenderState(extractor, mouseX, mouseY, delta);
 
-        String titleText = title.getString() + " (" + (page + 1) + "/" + totalPages() + ")";
-        extractor.centeredText(font, titleText, width / 2, top - 30, 0xFFCC66);
+        extractor.centeredText(font, title.getString() + " (" + (page + 1) + "/" + totalPages() + ")", width / 2, top - 30, 0xFFCC66);
         if (waypoints.isEmpty()) {
             extractor.centeredText(font, "No waypoints yet", width / 2, height / 2 - 20, 0xAAAAAA);
         }
