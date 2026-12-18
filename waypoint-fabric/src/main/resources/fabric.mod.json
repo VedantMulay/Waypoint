@@ -20,6 +20,9 @@
 		],
 		"client": [
           "lol.vedant.waypoint.client.WaypointClient"
+		],
+		"modmenu": [
+          "lol.vedant.waypoint.client.ModMenuIntegration"
 		]
 	},
 	"mixins": [

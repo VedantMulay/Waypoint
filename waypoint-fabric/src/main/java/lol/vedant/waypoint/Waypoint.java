@@ -1,6 +1,7 @@
 package lol.vedant.waypoint;
 
 import lol.vedant.waypoint.command.WaypointCommands;
+import lol.vedant.waypoint.config.WaypointSettings;
 import lol.vedant.waypoint.network.Networking;
 import lol.vedant.waypoint.storage.Database;
 import lol.vedant.waypoint.storage.FabricStorage;
@@ -9,6 +10,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.loader.api.FabricLoader;
 
 import net.minecraft.resources.Identifier;
 
@@ -47,6 +49,7 @@ public class Waypoint implements ModInitializer {
 			database = FabricStorage.create(server);
 			database.init();
 			Networking.registerServerHandlers();
+			WaypointSettings.get().load(FabricLoader.getInstance().getConfigDir().resolve("waypoint/settings.json"));
 			LOGGER.info("Waypoint database initialized");
 		});
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {

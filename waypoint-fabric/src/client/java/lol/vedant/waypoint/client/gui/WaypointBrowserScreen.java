@@ -21,6 +21,8 @@ public class WaypointBrowserScreen extends Screen {
 
     private final List<WaypointData> waypoints;
     private final int page;
+    private int left;
+    private int top;
 
     public WaypointBrowserScreen(List<WaypointData> waypoints) {
         this(waypoints, 0);
@@ -32,22 +34,24 @@ public class WaypointBrowserScreen extends Screen {
         this.page = page;
     }
 
+    private int footerY() {
+        return top + PAGE_SIZE * ROW_HEIGHT + 10;
+    }
+
     @Override
     protected void init() {
-        int totalPages = Math.max(1, (int) Math.ceil((double) waypoints.size() / PAGE_SIZE));
-        int left = (width - PANEL_WIDTH) / 2;
-        int top = Math.max(40, height / 6);
+        left = (width - PANEL_WIDTH) / 2;
+        top = Math.max(60, height / 6);
         int rows = Math.min(PAGE_SIZE, waypoints.size() - page * PAGE_SIZE);
 
         for (int i = 0; i < rows; i++) {
             WaypointData data = waypoints.get(page * PAGE_SIZE + i);
             int y = top + i * ROW_HEIGHT;
 
-            Button waypointButton = Button.builder(Component.literal(data.name()), button -> select(data))
+            addRenderableWidget(Button.builder(Component.literal(data.name()), button -> select(data))
                     .bounds(left, y, PANEL_WIDTH - 24, 20)
                     .tooltip(Tooltip.create(Component.literal(data.dimension() + " (" + data.x() + ", " + data.y() + ", " + data.z() + ")")))
-                    .build();
-            addRenderableWidget(waypointButton);
+                    .build());
 
             addRenderableWidget(Button.builder(Component.literal("✖"), button -> delete(data))
                     .bounds(left + PANEL_WIDTH - 20, y, 20, 20)
@@ -55,19 +59,27 @@ public class WaypointBrowserScreen extends Screen {
                     .build());
         }
 
-        int footerY = top + PAGE_SIZE * ROW_HEIGHT + 10;
+        addRenderableWidget(Button.builder(Component.literal("✕"), button -> onClose())
+                .bounds(left + PANEL_WIDTH - 20, top - 28, 20, 20)
+                .tooltip(Tooltip.create(Component.literal("Close")))
+                .build());
+
         if (page > 0) {
             addRenderableWidget(Button.builder(Component.literal("<"), button -> switchPage(page - 1))
-                    .bounds(left, footerY, 30, 20).build());
+                    .bounds(left, footerY(), 30, 20).build());
         }
-        if (page < totalPages - 1) {
+        if (page < totalPages() - 1) {
             addRenderableWidget(Button.builder(Component.literal(">"), button -> switchPage(page + 1))
-                    .bounds(left + PANEL_WIDTH - 30, footerY, 30, 20).build());
+                    .bounds(left + PANEL_WIDTH - 30, footerY(), 30, 20).build());
         }
         addRenderableWidget(Button.builder(Component.literal("Stop Navigation"), button -> {
             ClientPlayNetworking.send(new StopNavigationPayload());
             onClose();
-        }).bounds(left + 40, footerY, PANEL_WIDTH - 80, 20).build());
+        }).bounds(left + 40, footerY(), PANEL_WIDTH - 80, 20).build());
+    }
+
+    private int totalPages() {
+        return Math.max(1, (int) Math.ceil((double) waypoints.size() / PAGE_SIZE));
     }
 
     private void select(WaypointData data) {
@@ -85,8 +97,11 @@ public class WaypointBrowserScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float delta) {
+        extractor.fill(left - 10, top - 36, left + PANEL_WIDTH + 10, footerY() + 30, 0xB0000000);
         super.extractRenderState(extractor, mouseX, mouseY, delta);
-        extractor.centeredText(font, title.getString(), width / 2, 20, 0xFFFFFF);
+
+        String titleText = title.getString() + " (" + (page + 1) + "/" + totalPages() + ")";
+        extractor.centeredText(font, titleText, width / 2, top - 30, 0xFFCC66);
         if (waypoints.isEmpty()) {
             extractor.centeredText(font, "No waypoints yet", width / 2, height / 2 - 20, 0xAAAAAA);
         }
