@@ -22,6 +22,7 @@ public final class Networking {
 
     public static void register() {
         PayloadTypeRegistry.clientboundPlay().register(OpenWaypointsPayload.TYPE, OpenWaypointsPayload.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(ActiveWaypointPayload.TYPE, ActiveWaypointPayload.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SelectWaypointPayload.TYPE, SelectWaypointPayload.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DeleteWaypointPayload.TYPE, DeleteWaypointPayload.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(StopNavigationPayload.TYPE, StopNavigationPayload.STREAM_CODEC);
