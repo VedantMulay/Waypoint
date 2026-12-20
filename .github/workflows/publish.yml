@@ -1,0 +1,38 @@
+name: publish
+
+# Manual release: run it from the Actions tab (or `gh workflow run publish`).
+# Uploads the shaded Bukkit plugin and the Fabric mod to Modrinth and CurseForge.
+on:
+  workflow_dispatch:
+    inputs:
+      release_type:
+        description: Release channel
+        type: choice
+        options: [release, beta, alpha]
+        default: release
+      changelog:
+        description: Changelog (Markdown). Leave empty for none.
+        type: string
+        default: ""
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v6
+      - name: validate gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6
+      - name: setup jdk
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - name: make gradle wrapper executable
+        run: chmod +x ./gradlew
+      - name: publish
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CHANGELOG: ${{ inputs.changelog }}
+        run: ./gradlew publishMods -Prelease_type=${{ inputs.release_type }} --no-configuration-cache
