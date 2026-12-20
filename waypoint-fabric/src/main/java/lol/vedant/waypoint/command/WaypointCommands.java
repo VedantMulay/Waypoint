@@ -4,6 +4,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import lol.vedant.waypoint.Waypoint;
 import lol.vedant.waypoint.network.Networking;
@@ -27,11 +28,13 @@ public final class WaypointCommands {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("waypoint")
-                .executes(context -> {
-                    context.getSource().sendSuccess(() -> Component.literal("Running Waypoint for Fabric. For help run /waypoint help"), false);
-                    return Command.SINGLE_SUCCESS;
-                })
+        dispatcher.register(root("waypoint"));
+        dispatcher.register(root("waypoints"));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> root(String name) {
+        return Commands.literal(name)
+                .executes(WaypointCommands::home)
                 .then(Commands.literal("start")
                         .then(Commands.argument("x", IntegerArgumentType.integer())
                                 .then(Commands.argument("y", IntegerArgumentType.integer())
@@ -45,21 +48,33 @@ public final class WaypointCommands {
                                 .then(Commands.argument("name", StringArgumentType.greedyString())
                                         .executes(context -> create(context, StringArgumentType.getString(context, "name"))))))
                 .then(Commands.literal("createglobal")
-                        .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
+                        .requires(WaypointCommands::isOperator)
                         .then(Commands.argument("id", StringArgumentType.word())
                                 .executes(context -> createGlobal(context, null))
                                 .then(Commands.argument("name", StringArgumentType.greedyString())
                                         .executes(context -> createGlobal(context, StringArgumentType.getString(context, "name"))))))
-                .then(Commands.literal("deleteglobal")
-                        .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
-                        .then(Commands.argument("id", StringArgumentType.word())
-                                .executes(WaypointCommands::deleteGlobal)))
                 .then(Commands.literal("delete")
                         .then(Commands.argument("id", StringArgumentType.word())
                                 .executes(WaypointCommands::delete)))
-        );
-        dispatcher.register(Commands.literal("waypoints")
-                .executes(WaypointCommands::browse));
+                .then(Commands.literal("deleteglobal")
+                        .requires(WaypointCommands::isOperator)
+                        .then(Commands.argument("id", StringArgumentType.word())
+                                .executes(WaypointCommands::deleteGlobal)));
+    }
+
+    private static boolean isOperator(CommandSourceStack source) {
+        return source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS));
+    }
+
+    private static int home(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        ServerPlayer player = source.getPlayer();
+        if (player == null) {
+            source.sendSuccess(() -> Component.literal("Running Waypoint for Fabric."), false);
+            return Command.SINGLE_SUCCESS;
+        }
+        Networking.openBrowser(player);
+        return Command.SINGLE_SUCCESS;
     }
 
     private static int start(CommandContext<CommandSourceStack> context) {
@@ -125,21 +140,6 @@ public final class WaypointCommands {
         return Command.SINGLE_SUCCESS;
     }
 
-    private static int deleteGlobal(CommandContext<CommandSourceStack> context) {
-        ServerPlayer player = player(context.getSource());
-        if (player == null) return 0;
-
-        String id = StringArgumentType.getString(context, "id");
-        if (Waypoint.getDatabase().getWaypoint(id) == null) {
-            player.sendSystemMessage(Component.literal("Waypoint not found!").withStyle(ChatFormatting.RED));
-            return 0;
-        }
-
-        Waypoint.getDatabase().deleteWaypoint(id);
-        player.sendSystemMessage(Component.literal("Global waypoint " + id + " deleted!").withStyle(ChatFormatting.GREEN));
-        return Command.SINGLE_SUCCESS;
-    }
-
     private static int delete(CommandContext<CommandSourceStack> context) {
         ServerPlayer player = player(context.getSource());
         if (player == null) return 0;
@@ -155,11 +155,18 @@ public final class WaypointCommands {
         return Command.SINGLE_SUCCESS;
     }
 
-    private static int browse(CommandContext<CommandSourceStack> context) {
+    private static int deleteGlobal(CommandContext<CommandSourceStack> context) {
         ServerPlayer player = player(context.getSource());
         if (player == null) return 0;
 
-        Networking.openBrowser(player);
+        String id = StringArgumentType.getString(context, "id");
+        if (Waypoint.getDatabase().getWaypoint(id) == null) {
+            player.sendSystemMessage(Component.literal("Waypoint not found!").withStyle(ChatFormatting.RED));
+            return 0;
+        }
+
+        Waypoint.getDatabase().deleteWaypoint(id);
+        player.sendSystemMessage(Component.literal("Global waypoint " + id + " deleted!").withStyle(ChatFormatting.GREEN));
         return Command.SINGLE_SUCCESS;
     }
 

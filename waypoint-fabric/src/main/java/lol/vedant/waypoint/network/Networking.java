@@ -3,6 +3,8 @@ package lol.vedant.waypoint.network;
 import lol.vedant.waypoint.Waypoint;
 import lol.vedant.waypoint.player.WaypointPlayer;
 import lol.vedant.waypoint.storage.Database;
+import lol.vedant.waypoint.storage.SimpleWaypoint;
+import lol.vedant.waypoint.waypoint.FabricLocation;
 import lol.vedant.waypoint.waypoint.FabricPlayer;
 import lol.vedant.waypoint.waypoint.FabricWaypoint;
 import lol.vedant.waypoint.waypoint.FabricWaypointManager;
@@ -11,6 +13,8 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permission;
+import net.minecraft.server.permissions.PermissionLevel;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +29,7 @@ public final class Networking {
         PayloadTypeRegistry.clientboundPlay().register(ActiveWaypointPayload.TYPE, ActiveWaypointPayload.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SelectWaypointPayload.TYPE, SelectWaypointPayload.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DeleteWaypointPayload.TYPE, DeleteWaypointPayload.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(CreateWaypointPayload.TYPE, CreateWaypointPayload.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(StopNavigationPayload.TYPE, StopNavigationPayload.STREAM_CODEC);
     }
 
@@ -41,6 +46,9 @@ public final class Networking {
                     }
                     openBrowser(context.player());
                 }));
+
+        ServerPlayNetworking.registerGlobalReceiver(CreateWaypointPayload.TYPE, (payload, context) ->
+                context.server().execute(() -> create(context.player(), payload.name().trim(), payload.global())));
 
         ServerPlayNetworking.registerGlobalReceiver(StopNavigationPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> {
@@ -81,5 +89,33 @@ public final class Networking {
         FabricWaypoint waypoint = new FabricWaypoint(stored.getIdentifier(), stored.getName(), stored.getLocation(), fabricPlayer);
         Waypoint.getWaypointManager().startWaypoint(player, waypoint);
         player.sendSystemMessage(Component.literal("Navigating to " + stored.getName()).withStyle(ChatFormatting.GREEN));
+    }
+
+    private static void create(ServerPlayer player, String name, boolean global) {
+        if (name.isBlank()) {
+            player.sendSystemMessage(Component.literal("Waypoint name cannot be empty!").withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (global && !player.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS))) {
+            player.sendSystemMessage(Component.literal("Only operators can create global waypoints!").withStyle(ChatFormatting.RED));
+            return;
+        }
+
+        Database database = Waypoint.getDatabase();
+        String base = name.toLowerCase().replaceAll("[^a-z0-9_-]", "_");
+        String id = base;
+        int suffix = 2;
+        while (database.getPlayerWaypoint(player.getUUID(), id) != null || database.getWaypoint(id) != null) {
+            id = base + "-" + suffix++;
+        }
+
+        SimpleWaypoint waypoint = new SimpleWaypoint(id, name, null, new FabricLocation(player));
+        if (global) {
+            database.createWaypoint(waypoint);
+        } else {
+            database.createPlayerWaypoint(player.getUUID(), waypoint);
+        }
+        player.sendSystemMessage(Component.literal((global ? "Global waypoint " : "Waypoint ") + name + " created!").withStyle(ChatFormatting.GREEN));
+        openBrowser(player);
     }
 }

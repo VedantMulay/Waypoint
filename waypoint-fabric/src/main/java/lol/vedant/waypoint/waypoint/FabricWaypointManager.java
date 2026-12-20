@@ -25,7 +25,9 @@ import org.joml.Matrix4f;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 public class FabricWaypointManager {
 
@@ -69,6 +71,17 @@ public class FabricWaypointManager {
     public void tick(MinecraftServer server) {
         WaypointSettings settings = WaypointSettings.get();
         tickCounter++;
+
+        // Drop navigation state (and the beacon beam) for players who left
+        Set<UUID> online = server.getPlayerList().getPlayers().stream()
+                .map(ServerPlayer::getUUID)
+                .collect(Collectors.toSet());
+        List<UUID> gone = markers.keySet().stream().filter(uuid -> !online.contains(uuid)).toList();
+        for (UUID uuid : gone) {
+            removeMarker(uuid);
+            activeWaypoints.remove(uuid);
+        }
+
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             PlayerWaypoint waypoint = activeWaypoints.get(player.getUUID());
             if (waypoint == null) {
