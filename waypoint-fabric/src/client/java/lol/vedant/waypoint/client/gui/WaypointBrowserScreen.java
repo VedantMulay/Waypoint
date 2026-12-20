@@ -64,7 +64,6 @@ public class WaypointBrowserScreen extends Screen {
 
         addRenderableWidget(Button.builder(Component.literal("✕"), button -> onClose())
                 .bounds(left + panelWidth - 20, top - 28, 20, 20)
-                .tooltip(Tooltip.create(Component.literal("Close")))
                 .build());
 
         int footerY = top + pageSize * ROW_HEIGHT + 10;
