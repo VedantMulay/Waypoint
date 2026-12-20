@@ -18,7 +18,8 @@ public class WaypointClient implements ClientModInitializer {
 		WaypointSettings.get().load(settingsFile);
 		WaypointHud.register();
 		ClientPlayNetworking.registerGlobalReceiver(OpenWaypointsPayload.TYPE, (payload, context) ->
-				context.client().execute(() -> context.client().setScreenAndShow(new WaypointBrowserScreen(payload.waypoints()))));
+				context.client().execute(() -> context.client().setScreenAndShow(
+						new WaypointBrowserScreen(payload.waypoints(), payload.global(), payload.canManageGlobals()))));
 		ClientPlayNetworking.registerGlobalReceiver(ActiveWaypointPayload.TYPE, (payload, context) ->
 				context.client().execute(() -> {
 					if (payload.name().isEmpty()) {

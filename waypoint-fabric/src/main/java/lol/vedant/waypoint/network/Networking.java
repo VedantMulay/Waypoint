@@ -30,6 +30,7 @@ public final class Networking {
         PayloadTypeRegistry.serverboundPlay().register(SelectWaypointPayload.TYPE, SelectWaypointPayload.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DeleteWaypointPayload.TYPE, DeleteWaypointPayload.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(CreateWaypointPayload.TYPE, CreateWaypointPayload.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(BrowseWaypointsPayload.TYPE, BrowseWaypointsPayload.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(StopNavigationPayload.TYPE, StopNavigationPayload.STREAM_CODEC);
     }
 
@@ -44,8 +45,11 @@ public final class Networking {
                     } else {
                         Waypoint.getDatabase().deletePlayerWaypoint(context.player().getUUID(), payload.id());
                     }
-                    openBrowser(context.player());
+                    openBrowser(context.player(), payload.global());
                 }));
+
+        ServerPlayNetworking.registerGlobalReceiver(BrowseWaypointsPayload.TYPE, (payload, context) ->
+                context.server().execute(() -> openBrowser(context.player(), payload.global())));
 
         ServerPlayNetworking.registerGlobalReceiver(CreateWaypointPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> create(context.player(), payload.name().trim(), payload.global())));
@@ -62,16 +66,20 @@ public final class Networking {
                 }));
     }
 
-    public static void openBrowser(ServerPlayer player) {
+    public static void openBrowser(ServerPlayer player, boolean global) {
         Database database = Waypoint.getDatabase();
         List<WaypointData> data = new ArrayList<>();
-        for (lol.vedant.waypoint.PlayerWaypoint waypoint : database.getAllPlayerWaypoints(player.getUUID())) {
-            data.add(WaypointData.of(waypoint, false));
+        if (global) {
+            for (lol.vedant.waypoint.PlayerWaypoint waypoint : database.getAllWaypoints()) {
+                data.add(WaypointData.of(waypoint, true));
+            }
+        } else {
+            for (lol.vedant.waypoint.PlayerWaypoint waypoint : database.getAllPlayerWaypoints(player.getUUID())) {
+                data.add(WaypointData.of(waypoint, false));
+            }
         }
-        for (lol.vedant.waypoint.PlayerWaypoint waypoint : database.getAllWaypoints()) {
-            data.add(WaypointData.of(waypoint, true));
-        }
-        ServerPlayNetworking.send(player, new OpenWaypointsPayload(data));
+        boolean canManageGlobals = player.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS));
+        ServerPlayNetworking.send(player, new OpenWaypointsPayload(data, global, canManageGlobals));
     }
 
     private static void select(ServerPlayer player, String id) {
@@ -116,6 +124,6 @@ public final class Networking {
             database.createPlayerWaypoint(player.getUUID(), waypoint);
         }
         player.sendSystemMessage(Component.literal((global ? "Global waypoint " : "Waypoint ") + name + " created!").withStyle(ChatFormatting.GREEN));
-        openBrowser(player);
+        openBrowser(player, global);
     }
 }

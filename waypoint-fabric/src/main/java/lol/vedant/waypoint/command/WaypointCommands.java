@@ -73,7 +73,7 @@ public final class WaypointCommands {
             source.sendSuccess(() -> Component.literal("Running Waypoint for Fabric."), false);
             return Command.SINGLE_SUCCESS;
         }
-        Networking.openBrowser(player);
+        Networking.openBrowser(player, false);
         return Command.SINGLE_SUCCESS;
     }
 
