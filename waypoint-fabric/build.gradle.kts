@@ -1,6 +1,8 @@
 plugins {
 	id("net.fabricmc.fabric-loom")
 	`maven-publish`
+	id("com.modrinth.minotaur")
+	id("net.darkhax.curseforgegradle")
 }
 
 repositories {
@@ -82,5 +84,49 @@ publishing {
 		// Notice: This block does NOT have the same function as the block in the top level.
 		// The repositories here will be used for publishing your artifact, not for
 		// retrieving dependencies.
+	}
+}
+
+// Loom only creates remapJar when the target needs remapping; otherwise jar is the distributable.
+val modJar = tasks.named(if (tasks.names.contains("remapJar")) "remapJar" else "jar")
+
+val modrinthProjectId = providers.gradleProperty("modrinth_mod_id").orElse("")
+val curseforgeProjectId = providers.gradleProperty("curseforge_mod_id").orElse("")
+val releaseChannel = providers.gradleProperty("release_type").orElse("release")
+val changelogText = providers.gradleProperty("changelog")
+	.orElse(providers.environmentVariable("CHANGELOG"))
+	.orElse("")
+val modrinthChangelog = changelogText.map { it.ifBlank { "No changelog was specified." } }
+
+modrinth {
+	token.set(providers.environmentVariable("MODRINTH_TOKEN"))
+	projectId.set(modrinthProjectId)
+	versionNumber.set(project.version.toString())
+	versionType.set(releaseChannel)
+	changelog.set(modrinthChangelog)
+	uploadFile.set(modJar)
+	gameVersions.set(listOf(providers.gradleProperty("minecraft_version").get()))
+	loaders.add("fabric")
+	detectLoaders.set(false)
+}
+
+tasks.named("modrinth") {
+	onlyIf { modrinthProjectId.get().isNotBlank() }
+	notCompatibleWithConfigurationCache("Minotaur is not configuration cache compatible")
+}
+
+tasks.register<net.darkhax.curseforgegradle.TaskPublishCurseForge>("publishCurseforge") {
+	group = "publishing"
+	description = "Uploads the remapped mod jar to CurseForge."
+	onlyIf { curseforgeProjectId.get().isNotBlank() }
+	notCompatibleWithConfigurationCache("CurseForgeGradle is not configuration cache compatible")
+
+	apiToken = providers.environmentVariable("CURSEFORGE_TOKEN").orElse("").get()
+	if (curseforgeProjectId.get().isNotBlank()) {
+		val artifact = upload(curseforgeProjectId.get(), modJar)
+		artifact.changelog = changelogText.get()
+		artifact.changelogType = "markdown"
+		artifact.releaseType = releaseChannel.get()
+		artifact.addEnvironment("Client", "Server")
 	}
 }

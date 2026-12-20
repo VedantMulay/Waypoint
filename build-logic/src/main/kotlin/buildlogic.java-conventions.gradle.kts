@@ -32,8 +32,7 @@ repositories {
     }
 }
 
-group = "lol.vedant"
-version = "1.2.0"
+// group/version come from the root build.gradle.kts
 java.sourceCompatibility = JavaVersion.VERSION_17
 
 publishing {

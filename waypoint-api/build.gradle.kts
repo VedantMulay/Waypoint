@@ -13,4 +13,11 @@ dependencies {
 
 }
 
+tasks.processResources {
+    val pluginVersion = project.version
+    filesMatching("plugin.yml") {
+        expand("version" to pluginVersion)
+    }
+}
+
 description = "waypoint-api"

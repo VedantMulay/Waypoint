@@ -6,6 +6,9 @@
 
 plugins {
     id("buildlogic.java-conventions")
+    id("com.gradleup.shadow")
+    id("com.modrinth.minotaur")
+    id("net.darkhax.curseforgegradle")
 }
 
 dependencies {
@@ -19,3 +22,57 @@ dependencies {
 }
 
 description = "Waypoint"
+
+tasks.processResources {
+    val pluginVersion = project.version
+    filesMatching("plugin.yml") {
+        expand("version" to pluginVersion)
+    }
+}
+
+// This is the jar servers install: it carries the plugin and its libraries.
+val pluginJar = tasks.shadowJar
+
+val modrinthProjectId = providers.gradleProperty("modrinth_plugin_id").orElse("")
+val curseforgeProjectId = providers.gradleProperty("curseforge_plugin_id").orElse("")
+val releaseChannel = providers.gradleProperty("release_type").orElse("release")
+val changelogText = providers.gradleProperty("changelog")
+    .orElse(providers.environmentVariable("CHANGELOG"))
+    .orElse("")
+val modrinthChangelog = changelogText.map { it.ifBlank { "No changelog was specified." } }
+val pluginGameVersions = providers.gradleProperty("bukkit_game_versions").orElse("")
+    .map { it.split(",").map(String::trim).filter(String::isNotEmpty) }
+
+modrinth {
+    token.set(providers.environmentVariable("MODRINTH_TOKEN"))
+    projectId.set(modrinthProjectId)
+    versionNumber.set(project.version.toString())
+    versionType.set(releaseChannel)
+    changelog.set(modrinthChangelog)
+    uploadFile.set(pluginJar)
+    gameVersions.set(pluginGameVersions)
+    loaders.addAll("bukkit", "spigot", "paper")
+    detectLoaders.set(false)
+}
+
+tasks.named("modrinth") {
+    onlyIf { modrinthProjectId.get().isNotBlank() }
+    notCompatibleWithConfigurationCache("Minotaur is not configuration cache compatible")
+}
+
+tasks.register<net.darkhax.curseforgegradle.TaskPublishCurseForge>("publishCurseforge") {
+    group = "publishing"
+    description = "Uploads the shaded plugin jar to CurseForge."
+    onlyIf { curseforgeProjectId.get().isNotBlank() }
+    notCompatibleWithConfigurationCache("CurseForgeGradle is not configuration cache compatible")
+
+    apiToken = providers.environmentVariable("CURSEFORGE_TOKEN").orElse("").get()
+    if (curseforgeProjectId.get().isNotBlank()) {
+        val artifact = upload(curseforgeProjectId.get(), pluginJar)
+        artifact.changelog = changelogText.get()
+        artifact.changelogType = "markdown"
+        artifact.releaseType = releaseChannel.get()
+        artifact.addGameVersion(*pluginGameVersions.get().toTypedArray())
+        artifact.addEnvironment("Server")
+    }
+}

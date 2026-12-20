@@ -15,7 +15,10 @@ pluginManagement {
     }
 
     plugins {
-        id("net.fabricmc.fabric-loom") version "1.19-SNAPSHOT"
+        id("net.fabricmc.fabric-loom") version providers.gradleProperty("loom_version")
+        id("com.gradleup.shadow") version "9.6.1"
+        id("com.modrinth.minotaur") version "2.10.0"
+        id("net.darkhax.curseforgegradle") version "1.3.33"
     }
 }
 

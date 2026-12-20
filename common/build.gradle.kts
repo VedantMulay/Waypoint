@@ -5,9 +5,6 @@ plugins {
 
 }
 
-group = "waypoint"
-version = "1.0.0"
-
 repositories {
     mavenCentral()
 }
