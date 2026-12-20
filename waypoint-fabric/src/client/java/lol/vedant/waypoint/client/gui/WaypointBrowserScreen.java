@@ -9,6 +9,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
@@ -53,16 +54,21 @@ public class WaypointBrowserScreen extends Screen {
         for (int i = 0; i < rows; i++) {
             WaypointData data = waypoints.get(page * pageSize + i);
             int y = top + i * ROW_HEIGHT;
+            String label = data.global() ? data.name() + " ✦" : data.name();
 
-            addRenderableWidget(Button.builder(Component.literal(data.name()), button -> select(data))
-                    .bounds(left, y, panelWidth - 24, 20)
-                    .tooltip(Tooltip.create(Component.literal(data.dimension() + " (" + data.x() + ", " + data.y() + ", " + data.z() + ")")))
-                    .build());
+            Button rowButton = Button.builder(Component.literal(label).withStyle(data.global() ? ChatFormatting.AQUA : ChatFormatting.WHITE), button -> select(data))
+                    .bounds(left, y, data.global() ? panelWidth : panelWidth - 24, 20)
+                    .tooltip(Tooltip.create(Component.literal(
+                            (data.global() ? "Global waypoint — " : "") + data.dimension() + " (" + data.x() + ", " + data.y() + ", " + data.z() + ")")))
+                    .build();
+            addRenderableWidget(rowButton);
 
-            addRenderableWidget(Button.builder(Component.literal("✖"), button -> delete(data))
-                    .bounds(left + panelWidth - 20, y, 20, 20)
-                    .tooltip(Tooltip.create(Component.literal("Delete waypoint")))
-                    .build());
+            if (!data.global()) {
+                addRenderableWidget(Button.builder(Component.literal("✖"), button -> delete(data))
+                        .bounds(left + panelWidth - 20, y, 20, 20)
+                        .tooltip(Tooltip.create(Component.literal("Delete waypoint")))
+                        .build());
+            }
         }
 
         addRenderableWidget(Button.builder(Component.literal("✕"), button -> onClose())
@@ -91,7 +97,7 @@ public class WaypointBrowserScreen extends Screen {
     }
 
     private void delete(WaypointData data) {
-        ClientPlayNetworking.send(new DeleteWaypointPayload(data.id()));
+        ClientPlayNetworking.send(new DeleteWaypointPayload(data.id(), data.global()));
     }
 
     private void switchPage(int page) {

@@ -18,6 +18,8 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permission;
+import net.minecraft.server.permissions.PermissionLevel;
 
 public final class WaypointCommands {
 
@@ -42,6 +44,16 @@ public final class WaypointCommands {
                                 .executes(context -> create(context, null))
                                 .then(Commands.argument("name", StringArgumentType.greedyString())
                                         .executes(context -> create(context, StringArgumentType.getString(context, "name"))))))
+                .then(Commands.literal("createglobal")
+                        .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
+                        .then(Commands.argument("id", StringArgumentType.word())
+                                .executes(context -> createGlobal(context, null))
+                                .then(Commands.argument("name", StringArgumentType.greedyString())
+                                        .executes(context -> createGlobal(context, StringArgumentType.getString(context, "name"))))))
+                .then(Commands.literal("deleteglobal")
+                        .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
+                        .then(Commands.argument("id", StringArgumentType.word())
+                                .executes(WaypointCommands::deleteGlobal)))
                 .then(Commands.literal("delete")
                         .then(Commands.argument("id", StringArgumentType.word())
                                 .executes(WaypointCommands::delete)))
@@ -93,6 +105,38 @@ public final class WaypointCommands {
 
         Waypoint.getDatabase().createPlayerWaypoint(player.getUUID(), new SimpleWaypoint(id, waypointName, null, new FabricLocation(player)));
         player.sendSystemMessage(Component.literal("Waypoint " + waypointName + " created!").withStyle(ChatFormatting.GREEN));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int createGlobal(CommandContext<CommandSourceStack> context, String name) {
+        ServerPlayer player = player(context.getSource());
+        if (player == null) return 0;
+
+        String id = StringArgumentType.getString(context, "id");
+        String waypointName = name == null ? id : name;
+
+        if (Waypoint.getDatabase().getWaypoint(id) != null) {
+            player.sendSystemMessage(Component.literal("The waypoint with the " + id + " ID already exists!").withStyle(ChatFormatting.RED));
+            return 0;
+        }
+
+        Waypoint.getDatabase().createWaypoint(new SimpleWaypoint(id, waypointName, null, new FabricLocation(player)));
+        player.sendSystemMessage(Component.literal("Global waypoint " + waypointName + " created!").withStyle(ChatFormatting.AQUA));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int deleteGlobal(CommandContext<CommandSourceStack> context) {
+        ServerPlayer player = player(context.getSource());
+        if (player == null) return 0;
+
+        String id = StringArgumentType.getString(context, "id");
+        if (Waypoint.getDatabase().getWaypoint(id) == null) {
+            player.sendSystemMessage(Component.literal("Waypoint not found!").withStyle(ChatFormatting.RED));
+            return 0;
+        }
+
+        Waypoint.getDatabase().deleteWaypoint(id);
+        player.sendSystemMessage(Component.literal("Global waypoint " + id + " deleted!").withStyle(ChatFormatting.GREEN));
         return Command.SINGLE_SUCCESS;
     }
 

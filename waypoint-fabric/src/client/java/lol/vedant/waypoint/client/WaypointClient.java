@@ -24,7 +24,7 @@ public class WaypointClient implements ClientModInitializer {
 					if (payload.name().isEmpty()) {
 						WaypointHud.setActive(null);
 					} else {
-						WaypointHud.setActive(new WaypointData(payload.name(), payload.name(), payload.dimension(), payload.x(), payload.y(), payload.z()));
+						WaypointHud.setActive(new WaypointData(payload.name(), payload.name(), payload.dimension(), payload.x(), payload.y(), payload.z(), false));
 					}
 				}));
 	}

@@ -34,7 +34,11 @@ public final class Networking {
 
         ServerPlayNetworking.registerGlobalReceiver(DeleteWaypointPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> {
-                    Waypoint.getDatabase().deletePlayerWaypoint(context.player().getUUID(), payload.id());
+                    if (payload.global()) {
+                        Waypoint.getDatabase().deleteWaypoint(payload.id());
+                    } else {
+                        Waypoint.getDatabase().deletePlayerWaypoint(context.player().getUUID(), payload.id());
+                    }
                     openBrowser(context.player());
                 }));
 
@@ -54,10 +58,10 @@ public final class Networking {
         Database database = Waypoint.getDatabase();
         List<WaypointData> data = new ArrayList<>();
         for (lol.vedant.waypoint.PlayerWaypoint waypoint : database.getAllPlayerWaypoints(player.getUUID())) {
-            data.add(WaypointData.of(waypoint));
+            data.add(WaypointData.of(waypoint, false));
         }
         for (lol.vedant.waypoint.PlayerWaypoint waypoint : database.getAllWaypoints()) {
-            data.add(WaypointData.of(waypoint));
+            data.add(WaypointData.of(waypoint, true));
         }
         ServerPlayNetworking.send(player, new OpenWaypointsPayload(data));
     }
